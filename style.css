@@ -1,0 +1,61 @@
+body {
+    font-family: sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+}
+
+#editor-container {
+    position: relative;
+    width: 80%;
+    max-width: 900px;
+    border: 1px solid black;
+    margin-top: 20px;
+}
+
+#frame-canvas {
+    width: 100%;
+    height: auto;
+    display: block;
+}
+
+#crop-overlay {
+    position: absolute;
+    top: 50px;
+    left: 50px;
+    width: 200px;
+    height: 150px;
+    border: 2px dashed red;
+    cursor: move;
+    resize: both;
+    overflow: hidden;
+}
+
+#timeline-controls,
+#aspect-ratio-controls,
+#controls,
+#output {
+    margin-top: 20px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+#frame-slider {
+    width: 400px;
+}
+
+#aspect-ratio-controls input {
+    width: 50px;
+}
+
+#controls input {
+    width: 60px;
+}
+
+#ffmpeg-command-data {
+    width: 500px;
+    height: 100px;
+    resize: vertical;
+}

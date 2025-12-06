@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FFMPEG Crop Tool V2</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <h1>FFMPEG Crop Tool V2</h1>
+    <input type="file" id="video-input" accept="video/*">
+
+    <div id="editor-container">
+        <canvas id="frame-canvas"></canvas>
+        <div id="crop-overlay"></div>
+    </div>
+
+    <div id="timeline-controls">
+        <label for="frame-slider">Frame:</label>
+        <input type="range" id="frame-slider" min="0" max="100" value="0">
+        <span id="frame-counter">0 / 100</span>
+    </div>
+
+    <div id="aspect-ratio-controls">
+        <label for="aspect-ratio-w">Aspect Ratio:</label>
+        <input type="number" id="aspect-ratio-w" placeholder="16" value="16">
+        <span>:</span>
+        <input type="number" id="aspect-ratio-h" placeholder="9" value="9">
+        <button id="lock-aspect-ratio">Lock</button>
+    </div>
+
+    <div id="controls">
+        <label for="crop-x">X:</label>
+        <input type="number" id="crop-x">
+        <label for="crop-y">Y:</label>
+        <input type="number" id="crop-y">
+        <label for="crop-width">Width:</label>
+        <input type="number" id="crop-width">
+        <label for="crop-height">Height:</label>
+        <input type="number" id="crop-height">
+    </div>
+
+    <div id="output">
+        <p>FFMPEG Command Data (for all frames):</p>
+        <textarea id="ffmpeg-command-data" readonly></textarea>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
