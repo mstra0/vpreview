@@ -3,21 +3,23 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FFMPEG Crop Tool V2</title>
+    <title>FFMPEG Crop Tool V3</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <h1>FFMPEG Crop Tool V2</h1>
+    <h1>FFMPEG Crop Tool V3</h1>
     <input type="file" id="video-input" accept="video/*">
 
     <video id="source-video" autoplay muted playsinline style="display: none;"></video>
 
     <div id="editor-container">
         <canvas id="frame-canvas"></canvas>
-        <div id="crop-overlay"></div>
+        <div id="global-crop-overlay" class="crop-overlay"></div>
+        <div id="frame-crop-overlay" class="crop-overlay"></div>
     </div>
 
     <div id="timeline-controls">
+        <button id="play-pause-btn">Play</button>
         <label for="frame-slider">Frame:</label>
         <input type="range" id="frame-slider" min="0" max="100" value="0">
         <span id="frame-counter">0 / 100</span>
@@ -32,6 +34,7 @@
     </div>
 
     <div id="controls">
+        <p>Hold Shift to edit the frame-specific rectangle.</p>
         <label for="crop-x">X:</label>
         <input type="number" id="crop-x">
         <label for="crop-y">Y:</label>

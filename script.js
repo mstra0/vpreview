@@ -3,8 +3,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const sourceVideo = document.getElementById('source-video');
     const frameCanvas = document.getElementById('frame-canvas');
     const ctx = frameCanvas.getContext('2d');
-    const cropOverlay = document.getElementById('crop-overlay');
+    const globalCropOverlay = document.getElementById('global-crop-overlay');
+    const frameCropOverlay = document.getElementById('frame-crop-overlay');
 
+    const playPauseBtn = document.getElementById('play-pause-btn');
     const frameSlider = document.getElementById('frame-slider');
     const frameCounter = document.getElementById('frame-counter');
 
@@ -22,10 +24,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const FRAME_RATE = 30;
     let currentFrameIndex = 0;
     let frameData = [];
+    let globalCropData = { x: 50, y: 50, width: 200, height: 112.5 };
     let aspectRatio = 16 / 9;
     let isAspectRatioLocked = true;
+    let isPlaying = false;
+    let playbackInterval;
 
     videoInput.addEventListener('change', handleFileUpload);
+    playPauseBtn.addEventListener('click', togglePlayback);
     frameSlider.addEventListener('input', handleSliderChange);
     lockAspectRatioBtn.addEventListener('click', handleAspectRatioLock);
 
@@ -51,6 +57,24 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    function togglePlayback() {
+        if (isPlaying) {
+            clearInterval(playbackInterval);
+            playPauseBtn.textContent = "Play";
+        } else {
+            playPauseBtn.textContent = "Pause";
+            playbackInterval = setInterval(() => {
+                let nextFrame = currentFrameIndex + 1;
+                if (nextFrame >= totalFrames) {
+                    nextFrame = 0; // Loop
+                }
+                frameSlider.value = nextFrame;
+                handleSliderChange({ target: { value: nextFrame } });
+            }, 1000 / FRAME_RATE);
+        }
+        isPlaying = !isPlaying;
+    }
+
     function loadFrame(index) {
         const time = index / FRAME_RATE;
         sourceVideo.currentTime = time;
@@ -61,19 +85,19 @@ document.addEventListener('DOMContentLoaded', () => {
         updateUIForFrame(currentFrameIndex);
     });
 
-
     function updateUIForFrame(index) {
-        frameCounter.textContent = `${index} / ${totalFrames - 1}`;
+        frameCounter.textContent = `${index} / ${totalFrames > 0 ? totalFrames -1 : 0}`;
+
+        // Update global overlay
+        updateOverlayFromData(globalCropOverlay, globalCropData);
+
+        // Update frame-specific overlay
         if (frameData[index]) {
-            const data = frameData[index];
-            updateOverlayFromData(data);
+            frameCropOverlay.style.display = 'block';
+            updateOverlayFromData(frameCropOverlay, frameData[index]);
         } else {
-            // Set a default position if no data exists for this frame
-            const defaultData = { x: 50, y: 50, width: 200, height: 200 / aspectRatio };
-            updateOverlayFromData(defaultData);
-            saveCurrentCropData();
+            frameCropOverlay.style.display = 'none';
         }
-        updateCommandOutput();
     }
 
     function handleSliderChange(e) {
@@ -88,91 +112,117 @@ document.addEventListener('DOMContentLoaded', () => {
             aspectRatio = w / h;
             isAspectRatioLocked = true;
             // Adjust current overlay to match new aspect ratio
-            const currentWidth = parseFloat(cropOverlay.style.width);
-            cropOverlay.style.height = `${currentWidth / aspectRatio}px`;
-            saveCurrentCropData();
-        }
-    }
-
-    function updateOverlayFromData(data) {
-        cropOverlay.style.left = `${data.x}px`;
-        cropOverlay.style.top = `${data.y}px`;
-        cropOverlay.style.width = `${data.width}px`;
-        cropOverlay.style.height = `${data.height}px`;
-        updateInputsFromOverlay();
-    }
-
-    function updateInputsFromOverlay() {
-        cropX.value = Math.round(parseFloat(cropOverlay.style.left));
-        cropY.value = Math.round(parseFloat(cropOverlay.style.top));
-        cropWidth.value = Math.round(parseFloat(cropOverlay.style.width));
-        cropHeight.value = Math.round(parseFloat(cropOverlay.style.height));
-    }
-
-    function saveCurrentCropData() {
-        if (currentFrameIndex >= 0 && currentFrameIndex < totalFrames) {
-            frameData[currentFrameIndex] = {
-                x: parseFloat(cropOverlay.style.left),
-                y: parseFloat(cropOverlay.style.top),
-                width: parseFloat(cropOverlay.style.width),
-                height: parseFloat(cropOverlay.style.height)
-            };
+            globalCropData.height = globalCropData.width / aspectRatio;
+            if(frameData[currentFrameIndex]) {
+                frameData[currentFrameIndex].height = frameData[currentFrameIndex].width / aspectRatio;
+            }
+            updateUIForFrame(currentFrameIndex);
             updateCommandOutput();
         }
     }
 
-    function updateCommandOutput() {
-        commandData.value = JSON.stringify(frameData.map((data, i) => ({ frame: i, ...data })), null, 2);
+    function updateOverlayFromData(overlay, data) {
+        overlay.style.left = `${data.x}px`;
+        overlay.style.top = `${data.y}px`;
+        overlay.style.width = `${data.width}px`;
+        overlay.style.height = `${data.height}px`;
+        updateInputsFromOverlay();
     }
 
-    // --- Interactivity for Crop Overlay ---
-    let isDragging = false;
-    let startX, startY;
+    function updateInputsFromOverlay() {
+        const activeOverlayData = frameData[currentFrameIndex] || globalCropData;
+        cropX.value = Math.round(activeOverlayData.x);
+        cropY.value = Math.round(activeOverlayData.y);
+        cropWidth.value = Math.round(activeOverlayData.width);
+        cropHeight.value = Math.round(activeOverlayData.height);
+    }
 
-    cropOverlay.addEventListener('mousedown', (e) => {
-        if (e.target === cropOverlay) {
-             isDragging = true;
-             startX = e.clientX - cropOverlay.getBoundingClientRect().left;
-             startY = e.clientY - cropOverlay.getBoundingClientRect().top;
-        }
-    });
+    function updateCommandOutput() {
+        const effectiveFrameData = frameData.map((data, i) => {
+            const effectiveData = data || globalCropData;
+            return { frame: i, ...effectiveData };
+        });
+        commandData.value = JSON.stringify(effectiveFrameData, null, 2);
+    }
 
-    document.addEventListener('mousemove', (e) => {
-        if (isDragging) {
-            const parentRect = frameCanvas.getBoundingClientRect();
-            let newX = e.clientX - parentRect.left - startX;
-            let newY = e.clientY - parentRect.top - startY;
+    // --- Interactivity for Crop Overlays ---
+    function setupOverlayInteractivity(overlay, getData, setData, isShiftRequired) {
+        let isDragging = false;
+        let startX, startY;
 
-            // Clamp position within canvas bounds
-            newX = Math.max(0, Math.min(newX, parentRect.width - cropOverlay.offsetWidth));
-            newY = Math.max(0, Math.min(newY, parentRect.height - cropOverlay.offsetHeight));
+        overlay.addEventListener('mousedown', (e) => {
+            if (isShiftRequired && !e.shiftKey) return;
+            e.stopPropagation();
+            isDragging = true;
+            startX = e.clientX - overlay.getBoundingClientRect().left;
+            startY = e.clientY - overlay.getBoundingClientRect().top;
+        });
 
-            cropOverlay.style.left = `${newX}px`;
-            cropOverlay.style.top = `${newY}px`;
-            updateInputsFromOverlay();
-        }
-    });
+        document.addEventListener('mousemove', (e) => {
+            if (isDragging) {
+                const parentRect = frameCanvas.getBoundingClientRect();
+                let newX = e.clientX - parentRect.left - startX;
+                let newY = e.clientY - parentRect.top - startY;
 
-    document.addEventListener('mouseup', () => {
-        if (isDragging) {
-            isDragging = false;
-            saveCurrentCropData();
-        }
-    });
+                newX = Math.max(0, Math.min(newX, parentRect.width - overlay.offsetWidth));
+                newY = Math.max(0, Math.min(newY, parentRect.height - overlay.offsetHeight));
 
-    const resizeObserver = new ResizeObserver(entries => {
-        for (let entry of entries) {
-            let { width, height } = entry.contentRect;
-            if (isAspectRatioLocked) {
-                // This is a simplified approach. A more robust solution
-                // would track which handle is being dragged.
-                // For now, we assume width is the primary driver.
-                height = width / aspectRatio;
-                cropOverlay.style.height = `${height}px`;
+                const currentData = getData();
+                currentData.x = newX;
+                currentData.y = newY;
+                setData(currentData);
+
+                updateOverlayFromData(overlay, currentData);
+                updateInputsFromOverlay();
             }
-            updateInputsFromOverlay();
-            saveCurrentCropData();
-        }
-    });
-    resizeObserver.observe(cropOverlay);
+        });
+
+        document.addEventListener('mouseup', () => {
+            if (isDragging) {
+                isDragging = false;
+                updateCommandOutput();
+            }
+        });
+
+        const resizeObserver = new ResizeObserver(entries => {
+            if (!overlay.offsetParent) return; // Ignore if hidden
+            for (let entry of entries) {
+                let { width, height } = entry.contentRect;
+                const currentData = getData();
+
+                if (isAspectRatioLocked) {
+                    height = width / aspectRatio;
+                    overlay.style.height = `${height}px`;
+                }
+                currentData.width = width;
+                currentData.height = height;
+                setData(currentData);
+                updateInputsFromOverlay();
+                updateCommandOutput();
+            }
+        });
+        resizeObserver.observe(overlay);
+    }
+
+    setupOverlayInteractivity(
+        globalCropOverlay,
+        () => globalCropData,
+        (data) => { globalCropData = data; },
+        false
+    );
+
+    setupOverlayInteractivity(
+        frameCropOverlay,
+        () => {
+            if (!frameData[currentFrameIndex]) { // Create if it doesn't exist
+                frameData[currentFrameIndex] = { ...globalCropData };
+            }
+            return frameData[currentFrameIndex];
+        },
+        (data) => { frameData[currentFrameIndex] = data; },
+        true
+    );
+
+    // Initial setup
+    updateUIForFrame(0);
 });

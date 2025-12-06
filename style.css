@@ -24,16 +24,23 @@ body {
     display: block;
 }
 
-#crop-overlay {
+.crop-overlay {
     position: absolute;
     top: 50px;
     left: 50px;
     width: 200px;
     height: 150px;
-    border: 2px dashed red;
     cursor: move;
     resize: both;
     overflow: hidden;
+}
+
+#global-crop-overlay {
+    border: 2px solid blue;
+}
+
+#frame-crop-overlay {
+    border: 2px dashed red;
 }
 
 #timeline-controls,
@@ -46,12 +53,20 @@ body {
     align-items: center;
 }
 
+#play-pause-btn {
+    padding: 5px 10px;
+}
+
 #frame-slider {
     width: 400px;
 }
 
 #aspect-ratio-controls input {
     width: 50px;
+}
+
+#controls {
+    flex-direction: column;
 }
 
 #controls input {
