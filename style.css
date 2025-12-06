@@ -6,6 +6,10 @@ body {
     padding: 20px;
 }
 
+#source-video {
+    display: none;
+}
+
 #editor-container {
     position: relative;
     width: 80%;

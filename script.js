@@ -1,5 +1,6 @@
 document.addEventListener('DOMContentLoaded', () => {
     const videoInput = document.getElementById('video-input');
+    const sourceVideo = document.getElementById('source-video');
     const frameCanvas = document.getElementById('frame-canvas');
     const ctx = frameCanvas.getContext('2d');
     const cropOverlay = document.getElementById('crop-overlay');
@@ -17,7 +18,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const cropHeight = document.getElementById('crop-height');
     const commandData = document.getElementById('ffmpeg-command-data');
 
-    let mockFrames = [];
+    let totalFrames = 0;
+    const FRAME_RATE = 30;
     let currentFrameIndex = 0;
     let frameData = [];
     let aspectRatio = 16 / 9;
@@ -31,39 +33,37 @@ document.addEventListener('DOMContentLoaded', () => {
         const file = e.target.files[0];
         if (!file) return;
 
-        // --- Mock Frame Generation ---
-        const frameCount = 200; // Simulate 200 frames
-        mockFrames = Array.from({ length: frameCount }, (_, i) => {
-            return {
-                src: `https://via.placeholder.com/1280x720.png?text=Frame+${i + 1}`,
-                width: 1280,
-                height: 720
-            };
+        const videoURL = URL.createObjectURL(file);
+        sourceVideo.src = videoURL;
+
+        sourceVideo.addEventListener('loadedmetadata', () => {
+            totalFrames = Math.floor(sourceVideo.duration * FRAME_RATE);
+            frameData = new Array(totalFrames).fill(null);
+
+            frameSlider.max = totalFrames - 1;
+            frameSlider.value = 0;
+            currentFrameIndex = 0;
+
+            frameCanvas.width = sourceVideo.videoWidth;
+            frameCanvas.height = sourceVideo.videoHeight;
+
+            loadFrame(currentFrameIndex);
         });
-        frameData = new Array(frameCount).fill(null);
-
-        frameSlider.max = frameCount - 1;
-        frameSlider.value = 0;
-        currentFrameIndex = 0;
-
-        loadFrame(currentFrameIndex);
     }
 
     function loadFrame(index) {
-        const frame = mockFrames[index];
-        const img = new Image();
-        img.crossOrigin = "anonymous";
-        img.src = frame.src;
-        img.onload = () => {
-            frameCanvas.width = img.width;
-            frameCanvas.height = img.height;
-            ctx.drawImage(img, 0, 0);
-            updateUIForFrame(index);
-        };
+        const time = index / FRAME_RATE;
+        sourceVideo.currentTime = time;
     }
 
+    sourceVideo.addEventListener('seeked', () => {
+        ctx.drawImage(sourceVideo, 0, 0, sourceVideo.videoWidth, sourceVideo.videoHeight);
+        updateUIForFrame(currentFrameIndex);
+    });
+
+
     function updateUIForFrame(index) {
-        frameCounter.textContent = `${index} / ${mockFrames.length - 1}`;
+        frameCounter.textContent = `${index} / ${totalFrames - 1}`;
         if (frameData[index]) {
             const data = frameData[index];
             updateOverlayFromData(data);
@@ -110,7 +110,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function saveCurrentCropData() {
-        if (currentFrameIndex >= 0 && currentFrameIndex < mockFrames.length) {
+        if (currentFrameIndex >= 0 && currentFrameIndex < totalFrames) {
             frameData[currentFrameIndex] = {
                 x: parseFloat(cropOverlay.style.left),
                 y: parseFloat(cropOverlay.style.top),
@@ -127,7 +127,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // --- Interactivity for Crop Overlay ---
     let isDragging = false;
-    let isResizing = false;
     let startX, startY;
 
     cropOverlay.addEventListener('mousedown', (e) => {
